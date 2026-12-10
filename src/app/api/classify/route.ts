@@ -6,7 +6,7 @@
  * misnamed Code cannot poison the dock.
  */
 import { NextResponse } from "next/server";
-import { createMessage, extractJson, textOf } from "@/lib/anthropic";
+import { createMessage, textOf, tryExtractJson } from "@/lib/anthropic";
 import { finalizeClassification, VALID_DOMAINS } from "@/lib/legal-ops";
 import type { Classification } from "@/lib/types";
 
@@ -72,7 +72,29 @@ export async function POST(request: Request) {
       messages: [{ role: "user", content: narrative.slice(0, 6000) }],
     });
 
-    const parsed = extractJson<Partial<Classification>>(textOf(message));
+    let parsed = tryExtractJson<Partial<Classification>>(textOf(message));
+    if (!parsed) {
+      const retry = await createMessage({
+        max_tokens: 1200,
+        system: SYSTEM_PROMPT,
+        messages: [
+          { role: "user", content: narrative.slice(0, 6000) },
+          { role: "assistant", content: message.content },
+          {
+            role: "user",
+            content:
+              "Reply with ONLY the JSON object from the system prompt. No markdown fences, no prose.",
+          },
+        ],
+      });
+      parsed = tryExtractJson<Partial<Classification>>(textOf(retry));
+    }
+    if (!parsed) {
+      return NextResponse.json(
+        { error: "Could not classify this narrative. Add a place, parties, and what happened." },
+        { status: 502 }
+      );
+    }
     const classification = finalizeClassification(parsed, narrative);
     return NextResponse.json(classification);
   } catch (error) {

@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { AssistantWidget } from "@/components/shared/AssistantWidget";
+import { ExtensionErrorGuard } from "@/components/shared/ExtensionErrorGuard";
 
 const fontSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -54,6 +56,29 @@ export default function RootLayout({
           fontMono.variable
         )}
       >
+        <Script id="extension-error-guard" strategy="beforeInteractive">
+          {`(function () {
+  function blob(err) {
+    if (!err) return "";
+    return [err.message, err.filename, err.stack, err.reason && (err.reason.stack || err.reason.message || err.reason)].join("\\n");
+  }
+  function fromExtension(err) {
+    var text = blob(err);
+    return text.indexOf("chrome-extension://") !== -1 || String(err && err.message || "").indexOf("Minified React error #299") !== -1;
+  }
+  window.addEventListener("error", function (event) {
+    if (!fromExtension(event) && !fromExtension(event.error)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+  window.addEventListener("unhandledrejection", function (event) {
+    if (!fromExtension(event) && !fromExtension(event.reason)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+})();`}
+        </Script>
+        <ExtensionErrorGuard />
         {children}
         <AssistantWidget />
       </body>

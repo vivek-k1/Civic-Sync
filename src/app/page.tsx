@@ -7,7 +7,7 @@ import { BentoGrid } from "@/components/landing/BentoGrid";
 import { PipelineStrip } from "@/components/landing/PipelineStrip";
 
 export const metadata: Metadata = {
-  title: "CivicSync V4 — Democratizing Legal Intelligence with Agentic AI",
+  title: "Civic-Sync — Grounded Indian legal intelligence",
 };
 
 export default function LandingPage() {

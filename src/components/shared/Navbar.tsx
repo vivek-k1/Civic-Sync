@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { Swords, Users, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
 import { BrandLogo } from "@/components/shared/BrandLogo";
 
 const NAV_LINKS = [
@@ -25,11 +24,8 @@ export function Navbar() {
       className="fixed inset-x-0 top-0 z-50 border-b border-slate-100/80 bg-white/80 backdrop-blur-md"
     >
       <div className="mx-auto flex h-[4.5rem] max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="group flex items-center gap-2.5">
+        <Link href="/" aria-label="Civic-Sync home" className="group flex items-center">
           <BrandLogo height={52} priority />
-          <Badge variant="outline" className="hidden font-mono text-[10px] sm:inline-flex">
-            Civic-Sync
-          </Badge>
         </Link>
 
         <nav className="flex items-center gap-1">

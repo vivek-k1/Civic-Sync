@@ -145,6 +145,14 @@ export async function streamMessage(
  * Extract the first well-formed JSON object/array from a model response.
  * Tolerates markdown fences and leading prose without ever inventing content.
  */
+export function tryExtractJson<T>(raw: string): T | null {
+  try {
+    return extractJson<T>(raw);
+  } catch {
+    return null;
+  }
+}
+
 export function extractJson<T>(raw: string): T {
   const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/);
   const candidate = fenced ? fenced[1] : raw;
