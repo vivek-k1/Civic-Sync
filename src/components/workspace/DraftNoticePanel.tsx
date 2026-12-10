@@ -2,11 +2,15 @@
 
 import { FilePenLine } from "lucide-react";
 import type { DraftNotice } from "@/lib/types";
+import { looksLikeMarkdown } from "@/lib/rights-answer";
+import { AssistantMarkdown } from "@/components/shared/AssistantMarkdown";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 export function DraftNoticePanel({ draft }: { draft?: DraftNotice | null }) {
   if (!draft?.body) return null;
+
+  const markdown = looksLikeMarkdown(draft.body);
 
   return (
     <Card>
@@ -23,9 +27,15 @@ export function DraftNoticePanel({ draft }: { draft?: DraftNotice | null }) {
         <p className="text-[11px] text-slate-400">
           Skeleton only — placeholders in [BRACKETS]. Not a signed pleading.
         </p>
-        <pre className="max-h-80 overflow-y-auto whitespace-pre-wrap rounded-2xl bg-slate-50 p-4 font-sans text-xs leading-relaxed text-slate-700">
-          {draft.body}
-        </pre>
+        {markdown ? (
+          <div className="max-h-80 overflow-y-auto rounded-2xl bg-slate-50 p-4">
+            <AssistantMarkdown content={draft.body} className="text-sm leading-relaxed" />
+          </div>
+        ) : (
+          <pre className="max-h-80 overflow-y-auto whitespace-pre-wrap rounded-2xl bg-slate-50 p-4 font-sans text-sm leading-relaxed text-slate-700">
+            {draft.body}
+          </pre>
+        )}
       </CardContent>
     </Card>
   );

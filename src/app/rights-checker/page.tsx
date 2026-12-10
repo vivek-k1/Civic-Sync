@@ -26,6 +26,7 @@ import { LimitationStrip } from "@/components/workspace/LimitationStrip";
 import { EvidencePack } from "@/components/workspace/EvidencePack";
 import { RemediesBlock } from "@/components/workspace/RemediesBlock";
 import { DraftNoticePanel } from "@/components/workspace/DraftNoticePanel";
+import { RightsAnswer } from "@/components/workspace/RightsAnswer";
 import { LegalDisclaimer } from "@/components/shared/LegalDisclaimer";
 
 type CheckerStatus = "idle" | "checking" | "complete" | "error";
@@ -162,57 +163,7 @@ export default function RightsCheckerPage() {
             animate={{ opacity: 1, y: 0 }}
             className="space-y-6"
           >
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="flex flex-wrap items-center gap-2 text-sm">
-                  Situation Assessment
-                  <Badge variant="lavender">{result.domain}</Badge>
-                  <Badge variant={result.grounded ? "defence" : "bench"} className="ml-auto">
-                    {result.grounded ? "✓ live-grounded via Kanoon" : "⚠ no live grounding"}
-                  </Badge>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <p className="text-sm leading-relaxed text-slate-700">{result.situation}</p>
-                {result.statutes.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {result.statutes.map((statute) => (
-                      <Badge key={statute} variant="outline" className="font-mono text-[10px]">
-                        {statute}
-                      </Badge>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {result.forum && (
-              <ForumCard
-                classification={{
-                  domain: result.domain,
-                  coreActs: result.statutes,
-                  flaggedCodes: result.flaggedCodes ?? [],
-                  sections: [],
-                  provisions: [],
-                  keywords: [],
-                  summary: result.situation,
-                  confidence: 0.7,
-                  forum: result.forum,
-                  limitation: result.limitation ?? {
-                    period: "unknown — do not invent a number",
-                    startsFrom: "",
-                    condonable: null,
-                    statuteBasis: "",
-                    unknown: true,
-                  },
-                  factsState: result.forum.factsState,
-                }}
-              />
-            )}
-            <LimitationStrip limitation={result.limitation} />
-            <EvidencePack items={result.evidence ?? []} />
-            <RemediesBlock items={result.remedies ?? []} />
-            <DraftNoticePanel draft={result.draft} />
+            <RightsAnswer result={result} />
 
             {(result.rights ?? []).length > 0 && (
               <Card className="border-emerald/25 bg-gradient-to-b from-emerald-soft/40 to-white">
@@ -333,6 +284,41 @@ export default function RightsCheckerPage() {
                     </motion.div>
                   ))}
                 </div>
+              </div>
+            </div>
+
+            <div className="pt-2">
+              <p className="mb-3 font-mono text-[10px] uppercase tracking-wider text-slate-400">
+                Supporting detail
+              </p>
+              <div className="space-y-6">
+                {result.forum && (
+                  <ForumCard
+                    classification={{
+                      domain: result.domain,
+                      coreActs: result.statutes,
+                      flaggedCodes: result.flaggedCodes ?? [],
+                      sections: [],
+                      provisions: [],
+                      keywords: [],
+                      summary: result.situation,
+                      confidence: 0.7,
+                      forum: result.forum,
+                      limitation: result.limitation ?? {
+                        period: "unknown — do not invent a number",
+                        startsFrom: "",
+                        condonable: null,
+                        statuteBasis: "",
+                        unknown: true,
+                      },
+                      factsState: result.forum.factsState,
+                    }}
+                  />
+                )}
+                <LimitationStrip limitation={result.limitation} />
+                <EvidencePack items={result.evidence ?? []} />
+                <RemediesBlock items={result.remedies ?? []} />
+                <DraftNoticePanel draft={result.draft} />
               </div>
             </div>
 

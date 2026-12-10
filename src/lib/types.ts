@@ -324,6 +324,8 @@ export interface DraftNotice {
 
 export interface RightsResponse {
   situation: string;
+  /** Plain-language overall answer shown at the top of Rights Checker. */
+  summary?: string;
   domain: LegalDomain;
   statutes: string[];
   rights: CitizenRight[];

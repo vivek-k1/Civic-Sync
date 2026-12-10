@@ -69,6 +69,17 @@ function parseBlocks(markdown: string): Block[] {
       continue;
     }
 
+    const boldHeading = /^\*\*([^*]+)\*\*:?\s*$/.exec(trimmed);
+    if (boldHeading && boldHeading[1].trim().length < 80) {
+      blocks.push({
+        type: "h",
+        level: 2,
+        text: boldHeading[1].trim().replace(/:$/, ""),
+      });
+      i++;
+      continue;
+    }
+
     const heading = /^(#{1,3})\s+(.+)$/.exec(trimmed);
     if (heading) {
       blocks.push({

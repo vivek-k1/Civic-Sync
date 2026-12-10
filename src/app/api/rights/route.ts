@@ -14,6 +14,7 @@ import { createMessage, textOf, tryExtractJson } from "@/lib/anthropic";
 import { searchKanoon, kanoonDocUrl } from "@/lib/kanoon";
 import { finalizeClassification } from "@/lib/legal-ops";
 import { canonicalizeActs } from "@/lib/statute-registry";
+import { composeRightsSummary } from "@/lib/rights-answer";
 import type {
   CitizenRight,
   DraftNotice,
@@ -53,6 +54,11 @@ const SUBMIT_TOOL: Anthropic.Tool = {
     type: "object",
     properties: {
       situation: { type: "string" },
+      summary: {
+        type: "string",
+        description:
+          "3-5 plain sentences answering the citizen's question. No markdown. Must name the rights, the usual forum, and the first action.",
+      },
       domain: {
         type: "string",
         enum: [
@@ -142,7 +148,7 @@ const SUBMIT_TOOL: Anthropic.Tool = {
         required: ["kind", "title", "body"],
       },
     },
-    required: ["situation", "domain", "statutes", "rights", "steps"],
+    required: ["situation", "summary", "domain", "statutes", "rights", "steps"],
   },
 };
 
@@ -179,6 +185,8 @@ function constitutionalCitizenFallback(problem: string): Partial<RightsResponse>
       problem.trim().length > 0
         ? `Broad civic-rights question: ${problem.trim().slice(0, 180)}`
         : "Broad question about the rights of an Indian citizen.",
+    summary:
+      "As an Indian citizen you hold enforceable fundamental rights against the State — equality before law, the six freedoms in Article 19, life and personal liberty under Article 21, and the right to move the Supreme Court under Article 32 (and the High Court under Article 226). You can also seek records from public authorities under the Right to Information Act, 2005. These rights are enforced in a specific fact pattern, so the usual next step is to write down who did what, where, and when, then use the ordinary forum for that dispute unless only a writ will do.",
     domain: "CONSTITUTIONAL",
     statutes: [
       "Constitution of India",
@@ -291,6 +299,7 @@ const SYSTEM_PROMPT = `You are the Civic-Sync Rights Checker for Indian law. A c
 3. Your FINAL answer MUST be a submit_rights_report tool call (preferred) or ONLY this JSON object (no prose, no markdown fences):
 {
   "situation": "one plain-language sentence restating the citizen's problem",
+  "summary": "3-5 plain sentences that ANSWER the question: which rights apply, against whom, usual forum, and the first thing to do. No markdown, no bullet markers.",
   "domain": "CIVIL|CRIMINAL|LABOUR|CONSUMER|CONSTITUTIONAL|ENVIRONMENTAL|PROPERTY|FAMILY",
   "statutes": ["exact statute names with year that genuinely apply"],
   "rights": [
@@ -328,12 +337,14 @@ const SYSTEM_PROMPT = `You are the Civic-Sync Rights Checker for Indian law. A c
   "draft": {
     "kind": "legal_notice|conciliation_application|consumer_complaint|other",
     "title": "short heading",
-    "body": "a one-page skeleton notice or application. Placeholders in [SQUARE BRACKETS]. Cite only docked Acts. This is a template, not a signed pleading."
+    "body": "a one-page skeleton notice or application as PLAIN TEXT. Numbered paragraphs. Placeholders in [SQUARE BRACKETS]. Cite only docked Acts. NEVER use Markdown (**bold**, # headings, --- rules, or - bullets)."
   }
 }
 
 HARD RULES:
+- SUMMARY FIRST: "summary" is the citizen-facing answer. Write it as flowing prose a layperson can read without opening any other card.
 - RIGHTS FIRST: Populate "rights" with 3-6 concrete entitlements the citizen already has under Indian law for this situation. This is the core of a rights checker — do not skip it or bury it inside steps.
+- DRAFT FORMAT: draft.body is a letter, not an essay and not Markdown.
 - Each right must be specific (e.g. "Right to refund of security deposit", "Right to a written reply within a statutory period") — not vague slogans.
 - Steps come AFTER rights and must be strictly chronological: informal resolution → written notice → statutory forum → appellate escalation.
 - 4-7 steps total. Plain language only — a non-lawyer must understand every word.
@@ -556,8 +567,16 @@ export async function POST(request: Request) {
           }
         : undefined;
 
+    const situation = String(raw.situation ?? problem.slice(0, 180));
     const payload: RightsResponse = {
-      situation: String(raw.situation ?? problem.slice(0, 180)),
+      situation,
+      summary: composeRightsSummary({
+        summary: typeof raw.summary === "string" ? raw.summary : "",
+        situation,
+        rights,
+        steps,
+        forum: classified.forum,
+      }),
       domain: classified.domain,
       statutes,
       rights,
